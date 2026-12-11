@@ -126,4 +126,10 @@ MSIX 打包运行时，Windows 可能对上述路径做包级重定向，实际�
 
 ## 许可
 
-示例工程，可自由修改与再分发。winget 及其清单数据版权归 Microsoft 与各包发布者所有。
+本项目采用 [MIT 许可证](LICENSE)，Copyright (c) 2026 tianqi-studio。
+
+第三方组件遵循各自许可：winget（Microsoft，MIT）、Windows App SDK（Microsoft，MIT）、
+CommunityToolkit.Mvvm（.NET Foundation，MIT）。
+
+winget 及其清单数据的版权归 Microsoft 与各包发布者所有；“winget”为 Microsoft 的商标，
+本项目与其无隶属或背书关系。
