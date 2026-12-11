@@ -249,13 +249,20 @@
         </Grid>
 
         <!-- 全局提示 -->
-        <InfoBar
-            Grid.Row="2"
-            Margin="12,0,12,10"
-            Severity="Warning"
-            Title="已切换兼容模式"
-            Message="{x:Bind ViewModel.FallbackNoticeMessage, Mode=OneWay}"
-            IsOpen="{x:Bind ViewModel.IsFallbackNoticeOpen, Mode=TwoWay}"
-            IsClosable="True" />
+        <StackPanel Grid.Row="2" Margin="12,0,12,10" Spacing="6">
+            <InfoBar
+                Severity="{x:Bind ViewModel.NotificationSeverity, Mode=OneWay}"
+                Title="{x:Bind ViewModel.NotificationTitle, Mode=OneWay}"
+                Message="{x:Bind ViewModel.NotificationMessage, Mode=OneWay}"
+                IsOpen="{x:Bind ViewModel.IsNotificationOpen, Mode=TwoWay}"
+                IsClosable="True" />
+
+            <InfoBar
+                Severity="Warning"
+                Title="已切换兼容模式"
+                Message="{x:Bind ViewModel.FallbackNoticeMessage, Mode=OneWay}"
+                IsOpen="{x:Bind ViewModel.IsFallbackNoticeOpen, Mode=TwoWay}"
+                IsClosable="True" />
+        </StackPanel>
     </Grid>
 </Window>

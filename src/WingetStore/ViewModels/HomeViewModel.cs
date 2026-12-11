@@ -180,8 +180,24 @@ public partial class HomeViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallAsync(PackageSummary? package)
     {
-        if (package is null || package.IsInstalled || package.IsQueued)
+        if (package is null)
         {
+            return;
+        }
+
+        if (package.IsInstalled)
+        {
+            await _dialogs
+                .ShowMessageAsync("已安装", $"{package.Name} 已在本机安装，可在“已安装”页面管理或卸载。")
+                .ConfigureAwait(true);
+            return;
+        }
+
+        if (package.IsQueued)
+        {
+            await _dialogs
+                .ShowMessageAsync("已在队列中", "该应用已有未完成的任务，请在右侧任务队列中查看进度。")
+                .ConfigureAwait(true);
             return;
         }
 

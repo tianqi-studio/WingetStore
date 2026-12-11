@@ -32,6 +32,9 @@ public interface IInstallQueueService
     /// <summary>查找指定包当前未完成的任务。</summary>
     InstallJob? FindActive(string packageId);
 
+    /// <summary>任务成功入队时触发，用于即时反馈。</summary>
+    event EventHandler<InstallJob>? JobEnqueued;
+
     /// <summary>任务进入终态时触发，参数为该任务。</summary>
     event EventHandler<InstallJob>? JobCompleted;
 

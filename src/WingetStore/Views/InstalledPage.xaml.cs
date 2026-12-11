@@ -20,7 +20,8 @@ public sealed partial class InstalledPage : Page
 
     private async void OnPageLoaded(object sender, RoutedEventArgs e)
     {
-        await ViewModel.LoadAsync(false);
+        // 页面每次导航都会重建，强制刷新一次，避免刚完成的任务在列表里看不到变化。
+        await ViewModel.LoadAsync(true);
     }
 
     private void OnFilterTextChanged(object sender, TextChangedEventArgs e)

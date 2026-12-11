@@ -52,6 +52,8 @@ public sealed class InstallQueueService : IInstallQueueService
         }
     }
 
+    public event EventHandler<InstallJob>? JobEnqueued;
+
     public event EventHandler<InstallJob>? JobCompleted;
 
     public event EventHandler? JobsChanged;
@@ -80,6 +82,7 @@ public sealed class InstallQueueService : IInstallQueueService
         {
             Jobs.Add(job);
             JobsChanged?.Invoke(this, EventArgs.Empty);
+            JobEnqueued?.Invoke(this, job);
         });
 
         _pending.Enqueue(job);
@@ -262,6 +265,7 @@ public sealed class InstallQueueService : IInstallQueueService
             else
             {
                 var error = string.IsNullOrWhiteSpace(result.StdErr) ? result.CombinedOutput : result.StdErr;
+                _log.Error($"任务失败：{job.PackageId}（退出码 {result.ExitCode}）{Environment.NewLine}{error}");
                 Complete(job, InstallJobStatus.Failed, Trim(error));
             }
         }
@@ -291,6 +295,9 @@ public sealed class InstallQueueService : IInstallQueueService
         try
         {
             await Task.Delay(1000, CancellationToken.None).ConfigureAwait(false);
+
+            // 先失效缓存再刷新，避免页面重建时读到任务开始前的旧列表。
+            _packages.InvalidateCache();
             await _packages.GetInstalledAsync(true, CancellationToken.None).ConfigureAwait(false);
             await _packages.GetUpgradesAsync(true, CancellationToken.None).ConfigureAwait(false);
         }

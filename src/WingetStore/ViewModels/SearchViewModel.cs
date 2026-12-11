@@ -28,6 +28,7 @@ public partial class SearchViewModel : ObservableObject
     private CancellationTokenSource? _searchCts;
     private bool _suppressDebounce;
     private bool _suppressSourceChange;
+    private string _lastKeyword = string.Empty;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -83,20 +84,46 @@ public partial class SearchViewModel : ObservableObject
         await LoadSourcesAsync().ConfigureAwait(true);
         await LoadHotKeywordsAsync().ConfigureAwait(true);
 
-        if (parameter is string keyword && !string.IsNullOrWhiteSpace(keyword))
+        // 页面每次导航都会重建，参数可能为空（例如从导航栏进入）；
+        // 此时沿用上一次的关键词，避免返回搜索页后结果凭空消失。
+        var keyword = parameter as string;
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            keyword = _lastKeyword;
+        }
+
+        if (!string.IsNullOrWhiteSpace(keyword))
         {
             _suppressDebounce = true;
             SearchText = keyword;
             _suppressDebounce = false;
-            await SearchAsync(keyword).ConfigureAwait(true);
+
+            // 页面重新进入时强制刷新已安装状态，保证刚完成的任务能反映出来。
+            await SearchAsync(keyword, true).ConfigureAwait(true);
         }
     }
 
     [RelayCommand]
     private async Task InstallAsync(PackageSummary? package)
     {
-        if (package is null || package.IsInstalled || package.IsQueued)
+        if (package is null)
         {
+            return;
+        }
+
+        if (package.IsInstalled)
+        {
+            await _dialogs
+                .ShowMessageAsync("已安装", $"{package.Name} 已在本机安装，可在“已安装”页面管理或卸载。")
+                .ConfigureAwait(true);
+            return;
+        }
+
+        if (package.IsQueued)
+        {
+            await _dialogs
+                .ShowMessageAsync("已在队列中", "该应用已有未完成的任务，请在右侧任务队列中查看进度。")
+                .ConfigureAwait(true);
             return;
         }
 
@@ -209,8 +236,10 @@ public partial class SearchViewModel : ObservableObject
         }
     }
 
-    private async Task SearchAsync(string keyword)
+    private async Task SearchAsync(string keyword, bool forceInstalledRefresh = false)
     {
+        _lastKeyword = keyword;
+
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         _searchCts = new CancellationTokenSource();
@@ -223,7 +252,7 @@ public partial class SearchViewModel : ObservableObject
         {
             var sourceName = SelectedSource is { IsAggregate: false } ? SelectedSource.Name : null;
             var packages = await _packages.SearchAsync(keyword, sourceName, ct).ConfigureAwait(true);
-            var installed = await _packages.GetInstalledAsync(false, ct).ConfigureAwait(true);
+            var installed = await _packages.GetInstalledAsync(forceInstalledRefresh, ct).ConfigureAwait(true);
             var installedIds = new HashSet<string>(installed.Select(item => item.Id), StringComparer.OrdinalIgnoreCase);
 
             Results.Clear();

@@ -20,6 +20,7 @@ public sealed partial class UpdatesPage : Page
 
     private async void OnPageLoaded(object sender, RoutedEventArgs e)
     {
-        await ViewModel.LoadAsync(false);
+        // 重新计算可升级项，升级完成后返回本页不应再看到旧条目。
+        await ViewModel.LoadAsync(true);
     }
 }

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using WingetStore.Models;
 using WingetStore.Services;
 
@@ -38,6 +39,20 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private string _fallbackNoticeMessage = string.Empty;
 
+    [ObservableProperty]
+    private bool _isNotificationOpen;
+
+    [ObservableProperty]
+    private string _notificationTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _notificationMessage = string.Empty;
+
+    [ObservableProperty]
+    private InfoBarSeverity _notificationSeverity = InfoBarSeverity.Informational;
+
+    private int _notificationToken;
+
     public ShellViewModel(
         INavigationService navigation,
         IInstallQueueService queue,
@@ -55,6 +70,8 @@ public partial class ShellViewModel : ObservableObject
         Queue = queueViewModel;
 
         _queue.JobsChanged += OnJobsChanged;
+        _queue.JobEnqueued += OnJobEnqueued;
+        _queue.JobCompleted += OnJobCompleted;
         _packages.ComFallbackOccurred += OnComFallbackOccurred;
     }
 
@@ -166,6 +183,67 @@ public partial class ShellViewModel : ObservableObject
     private void OnJobsChanged(object? sender, EventArgs e)
     {
         QueueCount = _queue.Jobs.Count(job => !job.IsCompleted);
+    }
+
+    private void OnJobEnqueued(object? sender, InstallJob job)
+    {
+        ShowNotification("已加入队列", $"{job.DisplayTitle} · {job.StatusText}", InfoBarSeverity.Informational);
+
+        // 立即展开队列，避免用户以为点击没有反应。
+        IsQueueOpen = true;
+    }
+
+    private void OnJobCompleted(object? sender, InstallJob job)
+    {
+        switch (job.Status)
+        {
+            case InstallJobStatus.Succeeded:
+                ShowNotification("执行完成", job.DisplayTitle, InfoBarSeverity.Success);
+                break;
+
+            case InstallJobStatus.Failed:
+                ShowNotification("执行失败", $"{job.DisplayTitle}：{FirstLine(job.ErrorMessage)}", InfoBarSeverity.Error);
+                break;
+
+            default:
+                ShowNotification("任务已取消", job.DisplayTitle, InfoBarSeverity.Warning);
+                break;
+        }
+    }
+
+    private void ShowNotification(string title, string message, InfoBarSeverity severity)
+    {
+        _notificationToken++;
+        var token = _notificationToken;
+
+        NotificationTitle = title;
+        NotificationMessage = message;
+        NotificationSeverity = severity;
+        IsNotificationOpen = true;
+
+        _ = CloseNotificationAsync(token);
+    }
+
+    private async Task CloseNotificationAsync(int token)
+    {
+        await Task.Delay(5000);
+
+        // 期间若有新通知，token 已变化，不应关闭新的一条。
+        if (token == _notificationToken)
+        {
+            IsNotificationOpen = false;
+        }
+    }
+
+    private static string FirstLine(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return "未知错误";
+        }
+
+        var line = text.Split('\n')[0].Trim();
+        return line.Length > 120 ? $"{line[..120]}…" : line;
     }
 
     private void OnComFallbackOccurred(object? sender, string message)
