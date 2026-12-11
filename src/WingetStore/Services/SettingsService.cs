@@ -109,7 +109,7 @@ public sealed class SettingsService : ISettingsService
             settings.DefaultScope = "Auto";
         }
 
-        if (settings.MaxConcurrency is < 1 or > 3)
+        if (settings.MaxConcurrency is < 1 or > 30)
         {
             settings.MaxConcurrency = 1;
         }

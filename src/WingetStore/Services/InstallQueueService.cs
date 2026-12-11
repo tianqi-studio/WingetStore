@@ -10,7 +10,8 @@ namespace WingetStore.Services;
 /// </summary>
 public sealed class InstallQueueService : IInstallQueueService
 {
-    private readonly ConcurrentQueue<InstallJob> _pending = new();
+    private readonly Queue<InstallJob> _pending = new();
+    private readonly object _pendingSync = new();
     private readonly SemaphoreSlim _wake = new(0);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IWingetCliService _cli;
@@ -22,6 +23,7 @@ public sealed class InstallQueueService : IInstallQueueService
     private int _running;
     private int _maxConcurrency = 1;
     private bool _started;
+    private volatile bool _isPaused;
 
     public InstallQueueService(
         IWingetCliService cli,
@@ -44,12 +46,79 @@ public sealed class InstallQueueService : IInstallQueueService
         get => Volatile.Read(ref _maxConcurrency);
         set
         {
-            Volatile.Write(ref _maxConcurrency, Math.Clamp(value, 1, 3));
+            Volatile.Write(ref _maxConcurrency, Math.Clamp(value, 1, 30));
             if (_started)
             {
                 _wake.Release();
             }
         }
+    }
+
+    public bool IsPaused => _isPaused;
+
+    public event EventHandler? PauseChanged;
+
+    public void Pause()
+    {
+        if (_isPaused)
+        {
+            return;
+        }
+
+        _isPaused = true;
+        _log.Info("队列已暂停，排队中的任务不再启动。");
+        RunOnUi(() => PauseChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    public void Resume()
+    {
+        if (!_isPaused)
+        {
+            return;
+        }
+
+        _isPaused = false;
+        _log.Info("队列已恢复。");
+        RunOnUi(() => PauseChanged?.Invoke(this, EventArgs.Empty));
+
+        if (_started)
+        {
+            _wake.Release();
+        }
+    }
+
+    public bool MoveToFront(InstallJob job)
+    {
+        if (job.Status != InstallJobStatus.Queued)
+        {
+            return false;
+        }
+
+        lock (_pendingSync)
+        {
+            if (!_pending.Contains(job))
+            {
+                return false;
+            }
+
+            var rest = _pending.Where(item => !ReferenceEquals(item, job)).ToList();
+            _pending.Clear();
+            _pending.Enqueue(job);
+            foreach (var item in rest)
+            {
+                _pending.Enqueue(item);
+            }
+        }
+
+        RunOnUi(UpdatePositions);
+        _log.Info($"任务 {job.PackageId} 已移到队首。");
+
+        if (_started)
+        {
+            _wake.Release();
+        }
+
+        return true;
     }
 
     public event EventHandler<InstallJob>? JobEnqueued;
@@ -81,11 +150,16 @@ public sealed class InstallQueueService : IInstallQueueService
         RunOnUi(() =>
         {
             Jobs.Add(job);
+            UpdatePositions();
             JobsChanged?.Invoke(this, EventArgs.Empty);
             JobEnqueued?.Invoke(this, job);
         });
 
-        _pending.Enqueue(job);
+        lock (_pendingSync)
+        {
+            _pending.Enqueue(job);
+        }
+
         if (_started)
         {
             _wake.Release();
@@ -132,10 +206,15 @@ public sealed class InstallQueueService : IInstallQueueService
             job.ErrorMessage = string.Empty;
             job.DetailText = string.Empty;
             job.Status = InstallJobStatus.Queued;
+            UpdatePositions();
             JobsChanged?.Invoke(this, EventArgs.Empty);
         });
 
-        _pending.Enqueue(job);
+        lock (_pendingSync)
+        {
+            _pending.Enqueue(job);
+        }
+
         if (_started)
         {
             _wake.Release();
@@ -178,14 +257,20 @@ public sealed class InstallQueueService : IInstallQueueService
                 break;
             }
 
-            while (!_shutdown.IsCancellationRequested)
+            // 暂停期间不消费队列，已运行的任务仍会自然结束。
+            if (_isPaused)
+            {
+                continue;
+            }
+
+            while (!_shutdown.IsCancellationRequested && !_isPaused)
             {
                 if (Volatile.Read(ref _running) >= MaxConcurrency)
                 {
                     break;
                 }
 
-                if (!_pending.TryDequeue(out var job))
+                if (!TryTakePending(out var job))
                 {
                     break;
                 }
@@ -197,6 +282,39 @@ public sealed class InstallQueueService : IInstallQueueService
 
                 Interlocked.Increment(ref _running);
                 _ = RunJobAsync(job);
+            }
+        }
+    }
+
+    private bool TryTakePending(out InstallJob job)
+    {
+        lock (_pendingSync)
+        {
+            if (_pending.Count > 0)
+            {
+                job = _pending.Dequeue();
+                return true;
+            }
+        }
+
+        job = null!;
+        return false;
+    }
+
+    /// <summary>按队列顺序重排界面上的排队序号，必须在 UI 线程调用。</summary>
+    private void UpdatePositions()
+    {
+        var position = 0;
+        foreach (var item in Jobs)
+        {
+            if (item.Status == InstallJobStatus.Queued)
+            {
+                position++;
+                item.Position = position;
+            }
+            else
+            {
+                item.Position = 0;
             }
         }
     }
@@ -329,6 +447,7 @@ public sealed class InstallQueueService : IInstallQueueService
             }
 
             job.ErrorMessage = error ?? string.Empty;
+            UpdatePositions();
             JobsChanged?.Invoke(this, EventArgs.Empty);
             JobCompleted?.Invoke(this, job);
 

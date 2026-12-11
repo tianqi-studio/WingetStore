@@ -34,8 +34,18 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repoRoot 'src\WingetStore\WingetStore.csproj'
 $rid = if ($Platform -eq 'x64') { 'win-x64' } else { 'win-arm64' }
 $binDir = Join-Path $repoRoot "src\WingetStore\bin\$Platform\$Configuration\net8.0-windows10.0.26100.0\$rid"
+
+# Version comes from the manifest so the script and the package never drift.
+$manifestPath = Join-Path $repoRoot 'src\WingetStore\Package.appxmanifest'
+$manifestXml = [xml](Get-Content $manifestPath -Raw)
+$identity = $manifestXml.SelectSingleNode("//*[local-name()='Identity']")
+$version = $identity.GetAttribute('Version')
+if ([string]::IsNullOrWhiteSpace($version)) {
+    throw 'Cannot read Version from Package.appxmanifest.'
+}
+
 $distDir = Join-Path $repoRoot "dist\unpackaged-$Platform"
-$zipPath = Join-Path $repoRoot "dist\WingetStore-1.0.0.0-portable-$Platform.zip"
+$zipPath = Join-Path $repoRoot "dist\WingetStore-$version-portable-$Platform.zip"
 
 Write-Host "[1/4] build $Platform / $Configuration"
 & dotnet build $project -c $Configuration `

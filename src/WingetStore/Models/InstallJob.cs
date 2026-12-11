@@ -95,6 +95,10 @@ public partial class InstallJob : ObservableObject
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
+    /// <summary>排队序号，0 表示不在排队。</summary>
+    [ObservableProperty]
+    private int _position;
+
     /// <summary>该任务的取消令牌源，重试时会被替换。</summary>
     public CancellationTokenSource Cancellation { get; set; } = new();
 
@@ -106,6 +110,12 @@ public partial class InstallJob : ObservableObject
 
     /// <summary>查看日志命令。</summary>
     public ICommand? CopyLogCommand { get; set; }
+
+    /// <summary>置顶命令。</summary>
+    public ICommand? PromoteCommand { get; set; }
+
+    /// <summary>排队序号文本，非排队状态为空。</summary>
+    public string PositionText => Position > 0 ? $"#{Position}" : string.Empty;
 
     /// <summary>操作类型中文名。</summary>
     public string OperationText => Operation switch
@@ -125,11 +135,17 @@ public partial class InstallJob : ObservableObject
     /// <summary>是否可重试。</summary>
     public bool CanRetry => Status is InstallJobStatus.Failed or InstallJobStatus.Canceled;
 
+    /// <summary>是否可置顶：仅排队中的任务可以提前。</summary>
+    public bool CanPromote => Status == InstallJobStatus.Queued;
+
     /// <summary>取消按钮可见性。外壳窗口的 x:Bind 不支持转换器，故直接暴露 Visibility。</summary>
     public Visibility CancelVisibility => CanCancel ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>重试按钮可见性。</summary>
     public Visibility RetryVisibility => CanRetry ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>置顶按钮可见性。</summary>
+    public Visibility PromoteVisibility => CanPromote ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>是否为终态。</summary>
     public bool IsCompleted => Status is InstallJobStatus.Succeeded or InstallJobStatus.Failed or InstallJobStatus.Canceled;
@@ -148,8 +164,15 @@ public partial class InstallJob : ObservableObject
 
         OnPropertyChanged(nameof(CanCancel));
         OnPropertyChanged(nameof(CanRetry));
+        OnPropertyChanged(nameof(CanPromote));
         OnPropertyChanged(nameof(IsCompleted));
         OnPropertyChanged(nameof(CancelVisibility));
         OnPropertyChanged(nameof(RetryVisibility));
+        OnPropertyChanged(nameof(PromoteVisibility));
+    }
+
+    partial void OnPositionChanged(int value)
+    {
+        OnPropertyChanged(nameof(PositionText));
     }
 }

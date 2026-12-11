@@ -225,7 +225,7 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        var clamped = (int)Math.Clamp(Math.Round(value), 1, 3);
+        var clamped = (int)Math.Clamp(Math.Round(value), 1, 30);
         _settings.Current.MaxConcurrency = clamped;
         _queue.MaxConcurrency = clamped;
         _ = SaveAsync();

@@ -97,7 +97,7 @@
                             <Slider
                                 Width="240"
                                 Minimum="1"
-                                Maximum="3"
+                                Maximum="30"
                                 StepFrequency="1"
                                 TickFrequency="1"
                                 Value="{x:Bind ViewModel.MaxConcurrency, Mode=TwoWay}"
@@ -110,8 +110,9 @@
                     </Grid>
 
                     <TextBlock
-                        Text="并发过高可能导致 winget 源锁冲突，建议保持 1。"
+                        Text="范围 1–30，默认 1。并发过高容易触发 winget 源锁冲突或安装器互斥，建议从 2–4 开始逐步调整。"
                         FontSize="12"
+                        TextWrapping="Wrap"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Border>
