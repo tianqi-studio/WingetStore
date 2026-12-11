@@ -1,0 +1,24 @@
+# 构建产物
+bin/
+obj/
+AppPackages/
+*.build.appxrecipe
+
+# 分发产物（体积大，通过 Release 资产分发）
+dist/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# 本地诊断与日志
+startup.log
+*.log
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

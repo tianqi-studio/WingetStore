@@ -1,0 +1,59 @@
+{
+  "categories": [
+    {
+      "name": "开发工具",
+      "glyph": "\uE943",
+      "packages": [
+        "Microsoft.VisualStudioCode",
+        "Git.Git",
+        "Microsoft.WindowsTerminal",
+        "Microsoft.PowerShell",
+        "Docker.DockerDesktop"
+      ]
+    },
+    {
+      "name": "浏览器与网络",
+      "glyph": "\uE774",
+      "packages": [
+        "Google.Chrome",
+        "Mozilla.Firefox",
+        "Microsoft.Edge",
+        "Brave.Brave",
+        "Discord.Discord"
+      ]
+    },
+    {
+      "name": "效率办公",
+      "glyph": "\uE8A5",
+      "packages": [
+        "Microsoft.PowerToys",
+        "Notepad++.Notepad++",
+        "Obsidian.Obsidian",
+        "LibreOffice.LibreOffice",
+        "Microsoft.Teams"
+      ]
+    },
+    {
+      "name": "影音与娱乐",
+      "glyph": "\uE768",
+      "packages": [
+        "VideoLAN.VLC",
+        "Spotify.Spotify",
+        "Valve.Steam",
+        "OBSProject.OBSStudio",
+        "GIMP.GIMP"
+      ]
+    },
+    {
+      "name": "系统工具",
+      "glyph": "\uE90F",
+      "packages": [
+        "7zip.7zip",
+        "Rufus.Rufus",
+        "CrystalDewWorld.CrystalDiskInfo",
+        "FilesCommunity.Files",
+        "Microsoft.Sysinternals.ProcessExplorer"
+      ]
+    }
+  ]
+}

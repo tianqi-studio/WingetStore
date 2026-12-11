@@ -1,0 +1,99 @@
+<UserControl
+    x:Class="WingetStore.Controls.PackageCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Border
+        x:Name="CardBorder"
+        MinHeight="172"
+        Padding="16"
+        CornerRadius="8"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        PointerEntered="OnPointerEntered"
+        PointerExited="OnPointerExited">
+        <Grid RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Width="40" Height="40" CornerRadius="20">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Offset="0" Color="{ThemeResource SystemAccentColor}" />
+                            <GradientStop Offset="1" Color="{ThemeResource SystemAccentColorLight2}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <TextBlock
+                        Text="{x:Bind Package.Initial, Mode=OneWay}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        Foreground="White"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock
+                        Text="{x:Bind Package.Name, Mode=OneWay}"
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        TextTrimming="CharacterEllipsis"
+                        MaxLines="1" />
+                    <TextBlock
+                        Text="{x:Bind Package.Id, Mode=OneWay}"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextTrimming="CharacterEllipsis"
+                        MaxLines="1" />
+                </StackPanel>
+            </Grid>
+
+            <TextBlock
+                Grid.Row="1"
+                Text="{x:Bind Package.DisplayDescription, Mode=OneWay}"
+                FontSize="12"
+                LineHeight="18"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                TextWrapping="Wrap"
+                TextTrimming="CharacterEllipsis"
+                MaxLines="2"
+                VerticalAlignment="Top" />
+
+            <Grid Grid.Row="2">
+                <Button
+                    HorizontalAlignment="Left"
+                    Padding="14,5"
+                    FontSize="13"
+                    Content="{x:Bind Package.InstallButtonText, Mode=OneWay}"
+                    IsEnabled="{x:Bind Package.CanInstall, Mode=OneWay}"
+                    Command="{x:Bind Package.InstallCommand, Mode=OneWay}"
+                    CommandParameter="{x:Bind Package, Mode=OneWay}"
+                    AutomationProperties.Name="安装应用" />
+
+                <Button
+                    HorizontalAlignment="Right"
+                    Padding="10,5"
+                    FontSize="13"
+                    Content="详情"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind Package.DetailCommand, Mode=OneWay}"
+                    CommandParameter="{x:Bind Package, Mode=OneWay}"
+                    AutomationProperties.Name="查看详情" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>
