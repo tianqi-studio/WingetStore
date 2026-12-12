@@ -19,6 +19,7 @@ public partial class DetailViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ISettingsService _settings;
     private readonly ILogService _log;
+    private readonly ITranslationService _translations;
 
     private string _packageId = string.Empty;
     private string? _source;
@@ -56,18 +57,38 @@ public partial class DetailViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
+    /// <summary>当前显示的简介文本，可能是原文或译文。</summary>
+    [ObservableProperty]
+    private string _descriptionText = string.Empty;
+
+    /// <summary>是否正在请求翻译。</summary>
+    [ObservableProperty]
+    private bool _isTranslating;
+
+    /// <summary>当前显示的是否为译文。</summary>
+    [ObservableProperty]
+    private bool _isTranslated;
+
+    /// <summary>翻译按钮文案。</summary>
+    public string TranslateButtonText => IsTranslated ? "显示原文" : "翻译简介";
+
+    /// <summary>原文，用于切回。</summary>
+    private string _originalDescription = string.Empty;
+
     public DetailViewModel(
         IPackageService packages,
         IInstallQueueService queue,
         IDialogService dialogs,
         ISettingsService settings,
-        ILogService log)
+        ILogService log,
+        ITranslationService translations)
     {
         _packages = packages;
         _queue = queue;
         _dialogs = dialogs;
         _settings = settings;
         _log = log;
+        _translations = translations;
 
         Scopes.Add("自动选择");
         Scopes.Add("当前用户");
@@ -125,6 +146,9 @@ public partial class DetailViewModel : ObservableObject
             }
 
             Detail = detail;
+            _originalDescription = detail.Description ?? string.Empty;
+            DescriptionText = _originalDescription;
+            IsTranslated = false;
 
             Versions.Clear();
             Versions.Add("最新版本");
@@ -155,6 +179,65 @@ public partial class DetailViewModel : ObservableObject
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>翻译或还原简介。译文按包缓存，重复点击不会重复请求。</summary>
+    [RelayCommand]
+    private async Task TranslateAsync()
+    {
+        if (IsTranslating)
+        {
+            return;
+        }
+
+        if (IsTranslated)
+        {
+            DescriptionText = _originalDescription;
+            IsTranslated = false;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_originalDescription))
+        {
+            return;
+        }
+
+        IsTranslating = true;
+
+        try
+        {
+            var translated = await _translations
+                .TranslateAsync(_originalDescription, _packageId, CancellationToken.None)
+                .ConfigureAwait(true);
+
+            if (string.IsNullOrWhiteSpace(translated) ||
+                string.Equals(translated, _originalDescription, StringComparison.Ordinal))
+            {
+                await _dialogs
+                    .ShowMessageAsync("无法翻译", "翻译服务暂时不可用，或当天配额已用完，请稍后重试。")
+                    .ConfigureAwait(true);
+                return;
+            }
+
+            DescriptionText = translated;
+            IsTranslated = true;
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"翻译简介失败：{_packageId}，{ex.Message}");
+            await _dialogs
+                .ShowMessageAsync("无法翻译", "网络或翻译服务异常，请稍后重试。")
+                .ConfigureAwait(true);
+        }
+        finally
+        {
+            IsTranslating = false;
+        }
+    }
+
+    partial void OnIsTranslatedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(TranslateButtonText));
     }
 
     [RelayCommand]

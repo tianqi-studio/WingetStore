@@ -81,6 +81,7 @@ public partial class App : Application
         services.AddSingleton<IWingetCliService, WingetCliService>();
         services.AddSingleton<IWingetCatalogService, WingetCatalogService>();
         services.AddSingleton<IIconService, IconService>();
+        services.AddSingleton<ITranslationService, TranslationService>();
         services.AddSingleton<IPackageService, PackageService>();
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<IDialogService, DialogService>();

@@ -182,12 +182,28 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="应用信息" FontSize="16" FontWeight="SemiBold" />
 
-                        <TextBlock
-                            Text="{x:Bind ViewModel.Detail.Description, Mode=OneWay}"
-                            FontSize="13"
-                            LineHeight="20"
-                            TextWrapping="Wrap"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <StackPanel Spacing="8">
+                            <TextBlock
+                                Text="{x:Bind ViewModel.DescriptionText, Mode=OneWay}"
+                                FontSize="13"
+                                LineHeight="20"
+                                TextWrapping="Wrap"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Padding="10,4"
+                                    FontSize="12"
+                                    Content="{x:Bind ViewModel.TranslateButtonText, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.TranslateCommand}"
+                                    AutomationProperties.Name="翻译应用简介" />
+                                <ProgressRing
+                                    Width="16"
+                                    Height="16"
+                                    IsActive="{x:Bind ViewModel.IsTranslating, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.IsTranslating, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </StackPanel>
 
                         <StackPanel Spacing="6">
                             <Grid ColumnSpacing="12">
