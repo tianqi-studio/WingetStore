@@ -7,6 +7,9 @@ AppPackages/
 # 分发产物（体积大，通过 Release 资产分发）
 dist/
 
+# 打包中间产物（makeappx 的 payload 与校验目录）
+artifacts/
+
 # Visual Studio
 .vs/
 *.user
