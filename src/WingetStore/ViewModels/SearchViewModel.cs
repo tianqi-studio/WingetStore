@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using WingetStore.Models;
 using WingetStore.Services;
 
@@ -23,6 +24,7 @@ public partial class SearchViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ISettingsService _settings;
     private readonly ILogService _log;
+    private readonly IIconService _icons;
 
     private CancellationTokenSource? _debounceCts;
     private CancellationTokenSource? _searchCts;
@@ -57,7 +59,8 @@ public partial class SearchViewModel : ObservableObject
         INavigationService navigation,
         IDialogService dialogs,
         ISettingsService settings,
-        ILogService log)
+        ILogService log,
+        IIconService icons)
     {
         _packages = packages;
         _queue = queue;
@@ -65,6 +68,7 @@ public partial class SearchViewModel : ObservableObject
         _dialogs = dialogs;
         _settings = settings;
         _log = log;
+        _icons = icons;
 
         _queue.JobCompleted += OnJobCompleted;
     }
@@ -273,6 +277,12 @@ public partial class SearchViewModel : ObservableObject
                     ? "没有匹配结果"
                     : "未获取到结果，请检查 winget 源是否可用";
             IsFallbackNoticeOpen = !_packages.IsComMode;
+
+            // 图标异步加载，不阻塞结果呈现；加载完成后再替换占位。
+            foreach (var package in Results)
+            {
+                _ = LoadIconAsync(package);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -290,6 +300,32 @@ public partial class SearchViewModel : ObservableObject
             {
                 IsLoading = false;
             }
+        }
+    }
+
+    /// <summary>异步加载单个包图标，失败时保持字母头像。</summary>
+    private async Task LoadIconAsync(PackageSummary package)
+    {
+        try
+        {
+            var path = await _icons
+                .GetIconAsync(package.Id, package.Name, package.IsInstalled, CancellationToken.None)
+                .ConfigureAwait(true);
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            package.IconSource = new BitmapImage
+            {
+                UriSource = new Uri(path),
+                DecodePixelWidth = 64,
+            };
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"加载图标失败：{package.Id}，{ex.Message}");
         }
     }
 

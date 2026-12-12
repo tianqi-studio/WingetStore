@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using WingetStore.Models;
 using WingetStore.Services;
 using Windows.Storage.Pickers;
@@ -19,6 +20,7 @@ public partial class InstalledViewModel : ObservableObject
     private readonly INotificationService _notification;
     private readonly ISettingsService _settings;
     private readonly ILogService _log;
+    private readonly IIconService _icons;
 
     private List<InstalledPackage> _all = new();
 
@@ -44,7 +46,8 @@ public partial class InstalledViewModel : ObservableObject
         IDialogService dialogs,
         INotificationService notification,
         ISettingsService settings,
-        ILogService log)
+        ILogService log,
+        IIconService icons)
     {
         _packages = packages;
         _queue = queue;
@@ -53,6 +56,7 @@ public partial class InstalledViewModel : ObservableObject
         _notification = notification;
         _settings = settings;
         _log = log;
+        _icons = icons;
 
         _queue.JobCompleted += OnJobCompleted;
     }
@@ -242,9 +246,36 @@ public partial class InstalledViewModel : ObservableObject
             item.UninstallCommand = UninstallCommand;
             item.UpgradeCommand = UpgradeCommand;
             Items.Add(item);
+            _ = LoadIconAsync(item);
         }
 
         IsEmpty = Items.Count == 0;
+    }
+
+    /// <summary>异步加载已安装包图标，本地提取失败时保持字母头像。</summary>
+    private async Task LoadIconAsync(InstalledPackage item)
+    {
+        try
+        {
+            var path = await _icons
+                .GetIconAsync(item.Id, item.Name, true, CancellationToken.None)
+                .ConfigureAwait(true);
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            item.IconSource = new BitmapImage
+            {
+                UriSource = new Uri(path),
+                DecodePixelWidth = 64,
+            };
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"加载图标失败：{item.Id}，{ex.Message}");
+        }
     }
 
     private void OnJobCompleted(object? sender, InstallJob job)

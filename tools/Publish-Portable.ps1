@@ -48,6 +48,9 @@ $distDir = Join-Path $repoRoot "dist\unpackaged-$Platform"
 $zipPath = Join-Path $repoRoot "dist\WingetStore-$version-portable-$Platform.zip"
 
 Write-Host "[1/4] build $Platform / $Configuration"
+# dotnet 会把 MSBuild 的进度与告警写到 stderr，Stop 模式会误判为异常，这里临时放宽。
+$previousPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 & dotnet build $project -c $Configuration `
     -p:Platform=$Platform `
     -p:WindowsPackageType=None `
@@ -55,9 +58,11 @@ Write-Host "[1/4] build $Platform / $Configuration"
     -p:SelfContained=true `
     -p:PublishSingleFile=false `
     -v:minimal `
-    --nologo
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet build failed with exit code $LASTEXITCODE"
+    --nologo 2>&1 | Out-Host
+$buildExit = $LASTEXITCODE
+$ErrorActionPreference = $previousPreference
+if ($buildExit -ne 0) {
+    throw "dotnet build failed with exit code $buildExit"
 }
 if (-not (Test-Path (Join-Path $binDir 'WingetStore.exe'))) {
     throw "build output not found: $binDir"

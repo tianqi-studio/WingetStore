@@ -1,5 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace WingetStore.Models;
 
@@ -31,6 +33,22 @@ public partial class InstalledPackage : ObservableObject
 
     /// <summary>字母头像文本。</summary>
     public string Initial => PackageSummary.BuildInitial(Name);
+
+    /// <summary>已加载的图标位图，为空时显示字母头像。</summary>
+    [ObservableProperty]
+    private BitmapImage? _iconSource;
+
+    /// <summary>图标可见性。</summary>
+    public Visibility IconVisibility => IconSource is null ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>字母头像可见性。</summary>
+    public Visibility PlaceholderVisibility => IconSource is null ? Visibility.Visible : Visibility.Collapsed;
+
+    partial void OnIconSourceChanged(BitmapImage? value)
+    {
+        OnPropertyChanged(nameof(IconVisibility));
+        OnPropertyChanged(nameof(PlaceholderVisibility));
+    }
 
     /// <summary>该行是否正在执行操作。</summary>
     [ObservableProperty]

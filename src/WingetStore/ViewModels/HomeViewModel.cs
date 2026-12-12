@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using WingetStore.Models;
 using WingetStore.Services;
 
@@ -36,6 +37,7 @@ public partial class HomeViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ISettingsService _settings;
     private readonly ILogService _log;
+    private readonly IIconService _icons;
 
     private bool _loadedOnce;
 
@@ -57,7 +59,8 @@ public partial class HomeViewModel : ObservableObject
         INavigationService navigation,
         IDialogService dialogs,
         ISettingsService settings,
-        ILogService log)
+        ILogService log,
+        IIconService icons)
     {
         _packages = packages;
         _queue = queue;
@@ -65,6 +68,7 @@ public partial class HomeViewModel : ObservableObject
         _dialogs = dialogs;
         _settings = settings;
         _log = log;
+        _icons = icons;
 
         _queue.JobCompleted += OnJobCompleted;
     }
@@ -122,6 +126,8 @@ public partial class HomeViewModel : ObservableObject
                         package.InstallCommand = InstallCommand;
                         package.DetailCommand = OpenDetailCommand;
                         group.Packages.Add(package);
+
+                        _ = LoadIconAsync(package);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
@@ -249,6 +255,32 @@ public partial class HomeViewModel : ObservableObject
 
         var json = await File.ReadAllTextAsync(path, ct).ConfigureAwait(true);
         return JsonSerializer.Deserialize<CuratedFile>(json, JsonOptions);
+    }
+
+    /// <summary>异步加载推荐卡片图标，失败时保持字母头像。</summary>
+    private async Task LoadIconAsync(PackageSummary package)
+    {
+        try
+        {
+            var path = await _icons
+                .GetIconAsync(package.Id, package.Name, package.IsInstalled, CancellationToken.None)
+                .ConfigureAwait(true);
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            package.IconSource = new BitmapImage
+            {
+                UriSource = new Uri(path),
+                DecodePixelWidth = 64,
+            };
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"加载图标失败：{package.Id}，{ex.Message}");
+        }
     }
 
     private void OnJobCompleted(object? sender, InstallJob job)

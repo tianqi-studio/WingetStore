@@ -1,5 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace WingetStore.Models;
 
@@ -35,6 +37,16 @@ public partial class PackageSummary : ObservableObject
     /// <summary>字母头像文本。</summary>
     public string Initial => BuildInitial(Name);
 
+    /// <summary>已加载的图标位图，为空时显示字母头像。</summary>
+    [ObservableProperty]
+    private BitmapImage? _iconSource;
+
+    /// <summary>图标可见性。</summary>
+    public Visibility IconVisibility => IconSource is null ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>字母头像可见性。</summary>
+    public Visibility PlaceholderVisibility => IconSource is null ? Visibility.Visible : Visibility.Collapsed;
+
     /// <summary>展示用描述。COM 目录不提供描述，列表场景给出一句引导文案。</summary>
     public string DisplayDescription => string.IsNullOrWhiteSpace(Description)
         ? "点击“详情”查看应用介绍"
@@ -62,6 +74,12 @@ public partial class PackageSummary : ObservableObject
     {
         OnPropertyChanged(nameof(CanInstall));
         OnPropertyChanged(nameof(InstallButtonText));
+    }
+
+    partial void OnIconSourceChanged(BitmapImage? value)
+    {
+        OnPropertyChanged(nameof(IconVisibility));
+        OnPropertyChanged(nameof(PlaceholderVisibility));
     }
 
     /// <summary>取名称首字符作为头像字母，空白名称回退为问号。</summary>

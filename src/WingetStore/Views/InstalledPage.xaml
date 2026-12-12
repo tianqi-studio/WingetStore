@@ -97,15 +97,49 @@
                                 <ColumnDefinition Width="200" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                                <TextBlock
-                                    Text="{x:Bind Publisher}"
-                                    FontSize="12"
-                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                    TextTrimming="CharacterEllipsis"
-                                    MaxLines="1" />
-                            </StackPanel>
+                            <Grid Grid.Column="0" ColumnSpacing="10" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Grid Width="32" Height="32">
+                                    <Border
+                                        CornerRadius="16"
+                                        Visibility="{x:Bind PlaceholderVisibility, Mode=OneWay}">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Offset="0" Color="{ThemeResource SystemAccentColor}" />
+                                                <GradientStop Offset="1" Color="{ThemeResource SystemAccentColorLight2}" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <TextBlock
+                                            Text="{x:Bind Initial}"
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            Foreground="White"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <Image
+                                        Width="32"
+                                        Height="32"
+                                        Stretch="Uniform"
+                                        Visibility="{x:Bind IconVisibility, Mode=OneWay}"
+                                        Source="{x:Bind IconSource, Mode=OneWay}" />
+                                </Grid>
+
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                    <TextBlock
+                                        Text="{x:Bind Publisher}"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        MaxLines="1" />
+                                </StackPanel>
+                            </Grid>
 
                             <TextBlock
                                 Grid.Column="1"

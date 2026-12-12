@@ -106,21 +106,32 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <Border Width="44" Height="44" CornerRadius="22" VerticalAlignment="Top">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Offset="0" Color="{ThemeResource SystemAccentColor}" />
-                                        <GradientStop Offset="1" Color="{ThemeResource SystemAccentColorLight2}" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <TextBlock
-                                    Text="{x:Bind Initial}"
-                                    FontSize="18"
-                                    FontWeight="SemiBold"
-                                    Foreground="White"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
-                            </Border>
+                            <Grid Width="44" Height="44" VerticalAlignment="Top">
+                                <Border
+                                    CornerRadius="22"
+                                    Visibility="{x:Bind PlaceholderVisibility, Mode=OneWay}">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="{ThemeResource SystemAccentColor}" />
+                                            <GradientStop Offset="1" Color="{ThemeResource SystemAccentColorLight2}" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock
+                                        Text="{x:Bind Initial}"
+                                        FontSize="18"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                                </Border>
+
+                                <Image
+                                    Width="44"
+                                    Height="44"
+                                    Stretch="Uniform"
+                                    Visibility="{x:Bind IconVisibility, Mode=OneWay}"
+                                    Source="{x:Bind IconSource, Mode=OneWay}" />
+                            </Grid>
 
                             <StackPanel Grid.Column="1" Spacing="3">
                                 <TextBlock
